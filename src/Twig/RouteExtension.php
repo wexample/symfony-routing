@@ -55,10 +55,14 @@ class RouteExtension extends AbstractExtension
         mixed $returnValueIfSuccess = true,
         mixed $returnValueIfFail = false,
     ): mixed {
+        // An address is generated with the base the application is served
+        // under (`/app`, `/index.php`), which the path alone does not carry.
+        $current = $this->requestStack?->getCurrentRequest()?->getBaseUrl().$this->currentPath;
+
         return $this->urlGenerator->generate(
             $route,
             $params ?: []
-        ) === $this->currentPath ? $returnValueIfSuccess : $returnValueIfFail;
+        ) === $current ? $returnValueIfSuccess : $returnValueIfFail;
     }
 
     public function routeCurrent(): ?string

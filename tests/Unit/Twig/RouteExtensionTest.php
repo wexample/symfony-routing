@@ -7,7 +7,11 @@ namespace Wexample\SymfonyRouting\Tests\Unit\Twig;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Routing\RouterInterface;
 use Wexample\SymfonyRouting\Twig\RouteExtension;
 
@@ -89,6 +93,32 @@ class RouteExtensionTest extends TestCase
     public function testWithoutRequestNothingIsRelated(): void
     {
         $this->assertFalse($this->extension->routeIsCurrentOrRelated('blog_index'));
+    }
+
+    /**
+     * An application served under a sub-path: the addresses the router
+     * generates start with it, the path of the request does not.
+     */
+    public function testARouteIsCurrentInAnApplicationServedUnderASubPath(): void
+    {
+        $routes = new RouteCollection();
+        $routes->add('blog_show', new Route('/blog/{id}'));
+
+        $request = Request::create('/app/blog/3', server: [
+            'SCRIPT_NAME' => '/app/index.php',
+            'SCRIPT_FILENAME' => '/var/www/app/index.php',
+        ]);
+        $this->requestStack->push($request);
+
+        $extension = new RouteExtension(
+            $this->requestStack,
+            new UrlGenerator($routes, new RequestContext()->fromRequest($request)),
+            $this->createStub(RouterInterface::class)
+        );
+
+        $this->assertSame('/app/blog/3', $extension->urlGenerator->generate('blog_show', ['id' => 3]));
+        $this->assertTrue($extension->routeIsCurrent('blog_show', ['id' => 3]));
+        $this->assertFalse($extension->routeIsCurrent('blog_show', ['id' => 4]));
     }
 
     private function pushRequest(string $path, string $route, mixed $breadcrumb = null): void
