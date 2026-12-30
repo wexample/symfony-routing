@@ -1,6 +1,6 @@
-# symfony_routing
+# symfony-routing
 
-Version: 2.4.1
+Version: 2.4.2
 
 Various helpers for Symfony routing
 
